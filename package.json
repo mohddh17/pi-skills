@@ -1,6 +1,6 @@
 {
   "name": "pi-skills",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Reusable Pi agent skills, installable from git or npm",
   "license": "MIT",
   "private": true,

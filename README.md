@@ -3,8 +3,13 @@
 Reusable [Pi](https://pi.dev) agent skills, packaged so any machine can install them
 from git or npm with one command.
 
-Status: **package scaffold + 1 skill.** Add your own under `skills/<name>/SKILL.md`
+Status: **package scaffold + 2 skills.** Add your own under `skills/<name>/SKILL.md`
 and drop the ones you do not want to publish.
+
+Included skills:
+
+- `chunked-writes` — write large files in verified chunks.
+- `story-to-scenario` — turn a short story into a production-ready animation scenario.
 
 ## Install on any machine
 
@@ -71,8 +76,12 @@ another machine gets a dangling path.
 pi-skills/
 ├── package.json          # "pi" manifest: skills: ["./skills"]
 ├── skills/
-│   └── chunked-writes/
-│       └── SKILL.md
+│   ├── chunked-writes/
+│   │   └── SKILL.md
+│   └── story-to-scenario/
+│       ├── SKILL.md
+│       ├── references/
+│       └── scripts/
 ├── scripts/
 │   ├── validate-skills.mjs
 │   └── publish.sh

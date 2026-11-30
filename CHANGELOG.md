@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.0 — 2026-11-30
+
+- `skills/story-to-scenario/` — story → animation scenario package: format reference, example, and a scenario checker script.
+- README now lists the included skills.
+
 ## v1.0.0 — 2026-11-16
 
 - Package scaffold: `package.json` with `pi.skills = ["./skills"]`, `pi-package` keyword.
