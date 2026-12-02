@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.0 — 2026-12-02
+
+- Added `skills/arabic-story-to-scenario/`.
+- Removed `skills/story-to-scenario/`.
+
 ## v1.1.0 — 2026-11-30
 
 - `skills/story-to-scenario/` — story → animation scenario package: format reference, example, and a scenario checker script.
