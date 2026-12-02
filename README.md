@@ -3,7 +3,7 @@
 Reusable [Pi](https://pi.dev) agent skills, packaged so any machine can install them
 from git or npm with one command.
 
-Status: **package scaffold + 2 skills.** Add your own under `skills/<name>/SKILL.md`
+Status: **package scaffold + 3 skills.** Add your own under `skills/<name>/SKILL.md`
 and drop the ones you do not want to publish.
 
 Included skills:
@@ -76,6 +76,10 @@ another machine gets a dangling path.
 pi-skills/
 ├── package.json          # "pi" manifest: skills: ["./skills"]
 ├── skills/
+│   ├── arabic-story-to-scenario/
+│   │   ├── SKILL.md
+│   │   ├── references/
+│   │   └── scripts/
 │   ├── chunked-writes/
 │   │   └── SKILL.md
 │   └── story-to-scenario/
