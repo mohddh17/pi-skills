@@ -1,0 +1,204 @@
+---
+name: pi-arabic-voice
+description: Generates Arabic speech (MP3) using ONLY the voices the user has already listened to and marked OK in their local sound project. This is the single door for Arabic TTS — narration, scene dialogue, audiobook lines, character voices, "say this in Arabic" — because it refuses every persona that is not approved in data/ratings.json and reproduces approved ones with exactly the auditioned engine/accent/gender settings via say_ar_v2.py. Use whenever Arabic audio must be produced, a voice chosen by accent/gender, a multi-speaker script voiced, or the user asks which Arabic voices are approved / wants to approve or reject one.
+---
+
+# Arabic voice generation — approved sounds only
+
+Arabic TTS is easy to run and hard to trust: dozens of voices, most of them
+wrong for a given character, and no way to remember which ones were already
+judged good. This skill makes a local **audition project** the source of
+truth: every candidate voice was rendered from one identical sentence,
+listened to, and marked OK or not. Only the marked ones may speak.
+
+```
+voices.json           personas: engine, voice_id, accent, preset, rate, pitch, sample
+sample → audition     samples/personas/<persona>.mp3  (+ optional web UI)
+verdict               data/ratings.json  { "<sample path>": {"ok": true, "at": "…"} }
+generation            scripts/voice.py  ──►  say_ar_v2.py  ──►  MP3
+```
+
+## The one door (non-negotiable)
+
+1. **Every Arabic audio file you create goes through the bundled
+   `scripts/voice.py`** (relative to this skill directory; `python3
+   scripts/voice.py …` if it is not on `$PATH`).
+2. **Only personas with `"ok": true` in `data/ratings.json` may speak.** The
+   script enforces this and exits **2** otherwise. Do not work around a
+   refusal by calling `gtts`, `edge-tts`, `piper`, `pyttsx3`, `espeak-ng`,
+   `say_ar_v2.py` or `make_samples.py` yourself — the correct response to a
+   refusal is to report which voices *are* approved and let the user choose.
+3. `--allow-unapproved` exists only for an explicit, in-conversation user
+   instruction ("use edge-eg-woman even though it is not approved"). Never
+   use it on your own initiative, never to "make it work".
+4. Do not edit `data/ratings.json` by hand and do not delete or overwrite
+   `samples/personas/*.mp3`: a persona is approved because its *sample*
+   sounded right. Use `voice.py ok ID [--off]`, which writes the same
+   locked, PHP-compatible JSON the optional web UI writes.
+5. No persona means no audio. Never substitute a different voice, language
+   or engine silently; say what is missing.
+
+## The project `voice.py` reads
+
+Any directory containing all three of these works:
+
+```text
+<project>/
+├── voices.json                 # {"persons": [ {id, engine, voice_id, accent, preset,
+│                               #   rate, pitch, sample, native, synthetic, …}, … ]}
+├── say_ar_v2.py                # the synthesis + trim/fade/pause/encode pipeline
+├── data/ratings.json           # {"samples/personas/<id>.mp3": {"ok": true, "at": …}}
+└── samples/personas/<id>.mp3   # the audition every verdict refers to
+```
+
+Detection order:
+
+1. `--project /path/to/sound` (global option, before the subcommand),
+2. walk up from the current directory until the three files are found,
+3. `$AR_VOICE_PROJECT`,
+4. `~/aiphpappa/sound` (the author's default checkout).
+
+Read-only auditioning needs only `voices.json`; generation needs
+`say_ar_v2.py`, `numpy`, `ffmpeg`, and the engine (`edge-tts`, `gtts`, or
+`piper-tts`) for the approved persona being used.
+
+## Workflow
+
+### 1. See what is allowed
+
+```bash
+voice.py list                     # approved voices only
+voice.py list --accent sy         # approved voices for one accent
+voice.py list --all --engine gtts # whole catalogue, for auditing
+voice.py persona edge-sy-man      # record + exact reproducing CLI
+voice.py verify                   # approved samples still decode
+voice.py list --json              # machine-readable
+```
+
+Typical approved roster (re-run `list`; verdicts change):
+
+| persona | engine | voice | what it is |
+|---|---|---|---|
+| `edge-sy-man` / `edge-sy-woman` | Edge | Laith / Amany | native Syrian MSA |
+| `edge-eg-man` | Edge | Shakir | native Egyptian MSA |
+| `edge-iq-man` | Edge | Bassel | native Iraqi MSA |
+| `edge-om-man` / `edge-om-woman` | Edge | Abdullah / Aysha | native Omani MSA |
+| `edge-bh-man` | Edge | Ali | native Bahraini MSA |
+| `edge-tn-man` / `edge-tn-woman` | Edge | Hedi / Reem | native Tunisian MSA |
+| `edge-ye-man` | Edge | Saleh | native Yemeni MSA |
+| `gtts-woman` | gTTS | Google Arabic | native (single) Google voice |
+| `gtts-man`, `girl`, `boy`, `child*`, `elder-*` | gTTS | same Google voice | **synthetic** pitch/formant shifts |
+
+Edge and gTTS need the network; Piper is the only offline engine, and it is
+one male voice. Whatever is not marked OK is unavailable — if that leaves no
+child voice or no offline voice, report the gap instead of filling it.
+
+### 2. Generate
+
+```bash
+# exact approved persona
+voice.py say -t "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ" -o hello.mp3 --person edge-sy-man
+
+# let the skill pick the approved match (refuses if that accent/gender is not approved)
+voice.py say -i story.txt -o story.mp3 --accent sy --gender woman
+voice.py say --stdin -o line.mp3 --accent eg --gender man < line.txt
+
+# machine-readable result (persona, bytes, seconds), useful in pipelines
+voice.py say -t "…" -o out.mp3 --person gtts-woman --json
+```
+
+Rules that matter:
+
+* Pass **pre-diacritized** Arabic when you have it (`say_ar_v2.py` keeps
+  already-vocalised text byte-for-byte). Raw text is auto-vocalised with
+  mishkal; add `--no-vocalize` to forbid that, `--save-text out.txt` to
+  record exactly what was spoken.
+* `--pause-scale 0.8` tightens inserted pauses, `1.2` calms them.
+  `--bitrate` (default `64k`) and `--length-scale` (Piper only) pass through.
+* The auto-picked persona is printed on stderr; keep that line in your
+  report so the user can trace which approved voice was used.
+
+### 3. Multi-speaker scene / story
+
+`cast` renders each line with its own approved persona, keeps the parts,
+joins them with the project's own trim/fade/pause DSP, and writes a timing
+manifest you can align images or lip-sync to.
+
+```bash
+voice.py cast -i cast.json -o scene.mp3
+```
+
+`cast.json` (see `references/cast-example.json`):
+
+```json
+{
+  "cast": { "reader": "edge-sy-woman", "laith": "edge-sy-man" },
+  "gap_ms": 450,
+  "lines": [
+    {"speaker": "reader", "text": "فِي قَدِيمِ الزَّمَانِ…"},
+    {"speaker": "laith",  "text": "أَنَا لَنْ أَبِيعَ أَرْضِي…", "gap_ms": 800},
+    {"speaker": "reader", "text": "فَعَلِمَ النَّاسُ…", "pause_scale": 0.9}
+  ]
+}
+```
+
+* `speaker` is a key of `cast`, or a persona id used directly.
+* Per line: `gap_ms` (silence after it, last line has none) and
+  `pause_scale`.
+* Outputs: `scene.mp3`, `scene.parts/0001-reader.mp3 …` (+ `_mix.wav`), and
+  `scene.timing.json` with `start`/`end`/`seconds` per line.
+* `mix_seconds` is the exact PCM timeline; `container_seconds` is a few ms
+  longer (MP3 encoder delay/padding). Use `mix_seconds` for video sync.
+* Every speaker is checked against the approvals before the first render.
+
+### 4. Approve or reject (after listening)
+
+```bash
+voice.py ok edge-eg-woman           # mark OK  → usable from now on
+voice.py ok edge-eg-woman --off     # unmark
+voice.py verify                     # confirm approved samples are intact
+```
+
+Audition first, then approve — never the reverse. If the project ships the
+optional web table:
+
+```bash
+cd <project> && php -S 127.0.0.1:8000   # then open http://127.0.0.1:8000/index.html
+# or: python3 -m http.server 8000       (read-only list; marking needs index.php)
+```
+
+`make_samples.py` *creates candidates*; a fresh sample stays unusable until
+it is marked OK and the user has actually heard it.
+
+## Choosing among approved voices
+
+* Pick by **accent then gender**: `--accent sy --gender man`; if refused,
+  the error lists every approved voice — relay that, don't guess.
+* Prefer `native: true` personas for adult male/female roles; the
+  `gtts-*` synthetic presets are pitch-shifted and sound processed.
+* One narrator for a story: same persona for every `reader` line. Different
+  characters: different personas, and keep the mapping in the cast file so
+  the scene can be re-rendered identically.
+* Keep one persona per role across a whole deliverable; re-picking per line
+  makes the same character change voice.
+
+## Failure handling
+
+| symptom | meaning | action |
+|---|---|---|
+| exit 2 "is NOT marked OK" | persona not approved | report it; offer `voice.py list`; only then `voice.py ok ID` if the user asked |
+| exit 2 "no APPROVED voice matches …" | that accent/gender has no approval | use a listed approved accent, or ask the user to audition + approve one |
+| exit 2 "unknown persona" | typo / id not in `voices.json` | `voice.py list --all` |
+| "cannot find the sound project" | no `voices.json` + `say_ar_v2.py` + `data/ratings.json` | use `--project`, `$AR_VOICE_PROJECT`, or run from inside the project |
+| "synthesis failed" | network (Edge/gTTS) or model error | retry once; if it persists report it — do **not** switch to an unapproved engine to "get audio" |
+| exit 1 from `verify` | approved sample missing/corrupt | tell the user; re-render with `make_samples.py` then re-audition |
+
+## Checklist before delivering audio
+
+- [ ] The voice(s) came from `voice.py list` (approved), and the `--person`
+      ids are recorded in your reply or in the cast file.
+- [ ] Text is the intended Arabic, diacritized if it was written that way.
+- [ ] `ffprobe` duration > 0 and the file is an MP3 at 24 kHz mono.
+- [ ] For multi-line work, `*.timing.json` exists and its `mix_seconds`
+      matches the sum of lines plus gaps.
+- [ ] No audio was produced by any path other than `scripts/voice.py`.

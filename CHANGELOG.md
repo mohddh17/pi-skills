@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.4.0 — 2026-12-04
+
+- Added `skills/pi-arabic-voice/` — Arabic speech generated **only** from voice
+  personas marked OK in a local audition project (`data/ratings.json`):
+  `list` / `persona` / `say` / `cast` / `ok` / `verify` in one script that
+  reproduces each approved persona with its exact auditioned engine, accent,
+  preset, rate and pitch, and exits 2 for anything unapproved.
+
 ## v1.3.0 — 2026-12-02
 
 - Added `skills/arabic-story-to-scenario/`.
