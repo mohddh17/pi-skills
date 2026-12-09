@@ -227,7 +227,8 @@ it is marked OK and the user has actually heard it.
 | exit 2 "no APPROVED voice matches …" | that accent/gender has no approval | use a listed approved accent, or ask the user to audition + approve one |
 | exit 2 "unknown persona" | typo / id not in `voices.json` | `voice.py list --all` |
 | "cannot find the sound project" | the bundle is missing/corrupt and no local project was given | reinstall the skill (the `project/` directory must be present), or use `--project` / `$AR_VOICE_PROJECT` |
-| "ModuleNotFoundError: edge_tts / gTTS / piper" | that engine is not installed | `pip install edge-tts` (or `gTTS`, `piper-tts`); the approved roster has Edge, gTTS and Piper voices, so install what the chosen persona needs |
+| "engine not installed: … needs 'edge-tts'" | that engine is not installed | `python3 -m pip install edge-tts` (or `gTTS`); the approved roster has Edge and gTTS voices, so pick a persona whose engine you have — `voice.py list` shows the engine column |
+| "ffmpeg is required … but is not on PATH" | no ffmpeg | `apt install ffmpeg` / `brew install ffmpeg` |
 | "synthesis failed" | network (Edge/gTTS) or model error | retry once; if it persists report it — do **not** switch to an unapproved engine to "get audio" |
 | exit 1 from `verify` | approved sample missing/corrupt | tell the user; re-render with `make_samples.py` then re-audition |
 

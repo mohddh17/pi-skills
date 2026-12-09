@@ -205,17 +205,42 @@ def render(project, persona, text, out, pause_scale=1.0, bitrate="64k",
         cmd += ["--save-text", save_text]
 
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    r = subprocess.run(cmd, cwd=project,
-                       capture_output=bool(quiet), text=True)
-    if quiet == "stderr":          # keep stdout clean for --json
-        sys.stderr.write(r.stdout or "")
-        sys.stderr.write(r.stderr or "")
-    elif quiet and r.returncode != 0:
-        sys.stderr.write((r.stderr or r.stdout)[-800:])
+    # always capture: a failure must be explainable, and say_ar_v2 prints
+    # its progress on stderr, which belongs on our stderr either way
+    r = subprocess.run(cmd, cwd=project, capture_output=True, text=True)
+    log = (r.stdout or "") + (r.stderr or "")
+    # quiet=True (cast parts) stays silent on success but never hides a
+    # failure; quiet="stderr" keeps stdout clean for --json
+    if quiet is True:
+        if r.returncode != 0:
+            sys.stderr.write(log[-1500:])
+    else:
+        sys.stderr.write(log)
     if r.returncode != 0 or not os.path.isfile(out):
-        tail = (r.stderr or r.stdout or "").strip()[-500:]
-        raise SystemExit(f"synthesis failed for {persona['id']}: {tail}")
+        raise SystemExit(engine_error(persona, log))
     return out
+
+
+def engine_error(persona, log):
+    """Turn a failed render into an actionable message."""
+    missing = None
+    for mod in ("edge_tts", "gtts", "piper", "numpy"):
+        if f"No module named '{mod}'" in log:
+            missing = mod
+            break
+    if missing:
+        pip = {"edge_tts": "edge-tts", "gtts": "gTTS",
+               "piper": "piper-tts", "numpy": "numpy"}[missing]
+        return (f"engine not installed: {persona['id']} needs '{pip}' "
+                f"(python3 -m pip install {pip}).\n"
+                f"Approved personas that need no install: run voice.py list "
+                f"and pick a gtts-* one (needs 'gTTS') or another engine you "
+                f"have. Nothing was synthesized.")
+    if "ffmpeg" in log and ("not found" in log or "No such file" in log):
+        return (f"ffmpeg is required for {persona['id']} but is not on PATH; "
+                "install it (apt install ffmpeg / brew install ffmpeg).")
+    tail = log.strip()[-600:]
+    return f"synthesis failed for {persona['id']}:\n{tail}"
 
 
 def pick(people, accent=None, gender=None, engine=None):
