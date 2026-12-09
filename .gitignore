@@ -4,3 +4,6 @@ node_modules/
 npm-debug.log*
 # local-only skill copies you do not want to publish
 skills/_scratch/
+skills/*/project/data/ratings.lock
+__pycache__/
+*.pyc

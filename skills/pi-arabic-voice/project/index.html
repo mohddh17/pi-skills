@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>sound</title>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <main class="page">
+    <header class="head">
+      <a class="head__back" href="../">apps</a>
+      <h1 class="head__title">sound</h1>
+      <p class="head__sub">Arabic TTS lab — gTTS, Edge neural and Piper, with persona auditions. Mark a voice OK only after you have heard it; approved voices are the ones the <code>pi-arabic-voice</code> skill is allowed to speak with.</p>
+      <ul class="links"></ul>
+      <div class="toolbar" hidden>
+        <span class="toolbar__count"></span>
+        <label class="toolbar__only">
+          <input class="toolbar__box" type="checkbox">
+          <span>only OK</span>
+        </label>
+      </div>
+    </header>
+
+    <section class="block" data-block="auditions" hidden>
+      <h2 class="block__title" data-label="auditions">auditions</h2>
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="table__ok">ok</th>
+            <th>sound</th>
+            <th class="table__size">size</th>
+            <th class="table__time">time</th>
+            <th class="table__rated">rated</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section class="block" data-block="samples" hidden>
+      <h2 class="block__title" data-label="samples">samples</h2>
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="table__ok">ok</th>
+            <th>sound</th>
+            <th class="table__size">size</th>
+            <th class="table__time">time</th>
+            <th class="table__rated">rated</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <p class="err" hidden></p>
+  </main>
+  <script src="index.js"></script>
+</body>
+</html>

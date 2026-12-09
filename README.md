@@ -11,8 +11,10 @@ Included skills:
 - `chunked-writes` — write large files in verified chunks.
 - `arabic-story-to-scenario` — convert an Arabic story into a structured JSON scenario.
 - `pi-arabic-voice` — Arabic TTS that speaks **only** with voice personas already
-  auditioned and marked OK in a local sound project (`data/ratings.json`), refusing
-  everything else; single lines, or a multi-speaker cast with a timing manifest.
+  auditioned and marked OK (`data/ratings.json`), refusing everything else; single
+  lines, or a multi-speaker cast with a timing manifest. It bundles a self-contained
+  audition project (`project/`: 162 personas, 19 approved with their exact sample
+  MP3s), so a fresh install speaks immediately on any machine with no setup.
 
 ## Install on any machine
 
@@ -86,7 +88,10 @@ pi-skills/
 │   ├── pi-arabic-voice/
 │   │   ├── SKILL.md
 │   │   ├── references/
-│   │   └── scripts/
+│   │   ├── scripts/
+│   │   └── project/          # bundled audition project: voices.json,
+│   │                         # say_ar_v2.py, data/ratings.json,
+│   │                         # samples/personas/*.mp3, web UI, tools/
 │   └── chunked-writes/
 │       └── SKILL.md
 ├── scripts/

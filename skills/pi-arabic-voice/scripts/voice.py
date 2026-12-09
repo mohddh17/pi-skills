@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """voice.py — Arabic speech built on THIS project's auditions, approved only.
 
-The project in /home/moh/aiphpappa/sound already answers one question with
-audio instead of guesswork: 162 Arabic personas (144 Edge neural, 9 gTTS,
-9 Piper) rendered from one identical sentence, listened to in the web page,
-and each one marked OK or not.  The marks live in data/ratings.json.
+An audition project answers one question with audio instead of guesswork:
+162 Arabic personas (144 Edge neural, 9 gTTS, 9 Piper) rendered from one
+identical sentence, listened to in the web page, and each one marked OK or
+not.  The marks live in data/ratings.json.
+
+This skill ships one such project in ../project (voices.json, say_ar_v2.py,
+data/ratings.json, samples/personas/*.mp3), so the skill works on a fresh
+machine with no setup; point --project / $AR_VOICE_PROJECT at your own
+checkout to use your own auditions instead.
 
 This script is the single door between that listening session and speech
 generation: it refuses every persona the user did not mark OK, and it
@@ -47,8 +52,11 @@ MARKERS = ("voices.json", "say_ar_v2.py")
 RATINGS = os.path.join("data", "ratings.json")
 LOCK = os.path.join("data", "ratings.lock")
 SAMPLE_DIR = os.path.join("samples", "personas")
-# last resort: the author's default audition project, so the skill works out
-# of the box there; any other checkout sets $AR_VOICE_PROJECT or --project
+# the project bundled with the skill: ../project next to scripts/, so a
+# fresh install on any machine can speak without any local setup
+BUNDLED_PROJECT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "project")
+# last resort: the author's default audition project, kept for convenience
 FALLBACK_PROJECT = os.path.expanduser("~/aiphpappa/sound")
 
 
@@ -75,7 +83,11 @@ def look_for_project(start):
 
 
 def find_project(start=None):
-    """Locate the sound project: --project, cwd upward, env var, fallback."""
+    """Locate the sound project.
+
+    Order: --project, then upward from cwd, then $AR_VOICE_PROJECT, then the
+    project bundled with this skill, then the author's checkout.
+    """
     env = os.environ.get("AR_VOICE_PROJECT")
     if start:
         probe = look_for_project(os.path.abspath(start))
@@ -84,7 +96,7 @@ def find_project(start=None):
                              "+ data/ratings.json there")
         return probe
 
-    for seed in (os.getcwd(), env, FALLBACK_PROJECT):
+    for seed in (os.getcwd(), env, BUNDLED_PROJECT, FALLBACK_PROJECT):
         if not seed:
             continue
         probe = look_for_project(os.path.abspath(seed))
@@ -93,7 +105,9 @@ def find_project(start=None):
 
     raise SystemExit(
         "cannot find the sound project (needs voices.json, say_ar_v2.py, "
-        "data/ratings.json).\nRun from inside it, or set AR_VOICE_PROJECT, "
+        "data/ratings.json).\nThis skill bundles one at "
+        f"{BUNDLED_PROJECT} — if it is missing, the install is incomplete; "
+        "otherwise run from inside your own project, set AR_VOICE_PROJECT, "
         "or pass --project /path/to/sound.")
 
 
@@ -170,6 +184,9 @@ def repro_cli(persona, text="TEXT", out="out.mp3"):
 def render(project, persona, text, out, pause_scale=1.0, bitrate="64k",
            no_vocalize=False, length_scale=None, save_text=None, quiet=False):
     """Synthesize `text` with `persona` via the project's say_ar_v2.py."""
+    # say_ar_v2.py runs with cwd=project, so a relative -o would land inside
+    # the project; the output belongs where the caller asked for it
+    out = os.path.abspath(out)
     script = os.path.join(project, "say_ar_v2.py")
     cmd = [sys.executable, script, "-t", text, "-o", out,
            "--way", persona["engine"], "--gender", persona["preset"],
@@ -187,7 +204,7 @@ def render(project, persona, text, out, pause_scale=1.0, bitrate="64k",
     if save_text:
         cmd += ["--save-text", save_text]
 
-    os.makedirs(os.path.dirname(os.path.abspath(out)) or ".", exist_ok=True)
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     r = subprocess.run(cmd, cwd=project,
                        capture_output=bool(quiet), text=True)
     if quiet == "stderr":          # keep stdout clean for --json
@@ -216,7 +233,9 @@ def pick(people, accent=None, gender=None, engine=None):
         raise Refused(
             f"no APPROVED voice matches accent={accent} gender={gender} "
             f"engine={engine}.\nApproved voices are:\n  {approved_lines}\n"
-            "Listen to a candidate in voices.html and mark it OK, then retry.")
+            "Listen to a candidate's sample (voice.py persona ID prints its "
+            "path) and approve it with: voice.py ok ID\n"
+            "or open the project's index.html with `php -S 127.0.0.1:8000`.")
 
     # prefer a real (non-synthetic) voice, then a stable id order
     def rank(p):
@@ -277,8 +296,10 @@ def cmd_persona(args, project, data, ratings):
 def cmd_say(args, project, data, ratings):
     people = approved(data, ratings)
     if not people:
-        raise Refused("no persona is marked OK yet. Listen in voices.html "
-                      "and press OK on the voices you accept.")
+        raise Refused("no persona is marked OK yet. Listen to the samples in "
+                      f"{os.path.join(project, SAMPLE_DIR)} (or the project's "
+                      "index.html via `php -S 127.0.0.1:8000`) and approve "
+                      "each voice you accept with: voice.py ok ID")
 
     if args.person:
         by_id = {p["id"]: p for p in data["persons"]}
@@ -425,7 +446,15 @@ def cmd_ok(args, project, data, ratings):
 
     os.makedirs(os.path.join(project, "data"), mode=0o700, exist_ok=True)
     lock_path = os.path.join(project, LOCK)
-    with open(lock_path, "a") as lock:
+    try:
+        lock = open(lock_path, "a")
+    except PermissionError:
+        raise SystemExit(
+            f"cannot write {lock_path}: this project is read-only.\n"
+            "Copy it somewhere writable and pass --project, or set "
+            "AR_VOICE_PROJECT (e.g. cp -r "
+            f"{project} ~/sound && voice.py --project ~/sound ok {args.id}).")
+    with lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:
             current = load_ratings(project)
@@ -478,7 +507,8 @@ def main(argv=None):
                     "auditioned via say_ar_v2.py.")
     ap.add_argument("--project", default=None,
                     help="sound project root (default: search upward from cwd,"
-                         " then $AR_VOICE_PROJECT)")
+                         " then $AR_VOICE_PROJECT, then the project bundled"
+                         " with this skill)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     ls = sub.add_parser("list", help="approved personas (or --all)")

@@ -51,16 +51,50 @@ Any directory containing all three of these works:
 └── samples/personas/<id>.mp3   # the audition every verdict refers to
 ```
 
+**This skill ships one**, so a fresh machine needs no setup at all:
+
+```text
+skills/pi-arabic-voice/project/      # ← bundled, self-contained
+├── voices.json                      # 162 personas (144 Edge, 9 gTTS, 9 Piper)
+├── say_ar_v2.py                     # synthesis pipeline
+├── data/ratings.json                # the author's verdicts: 19 marked OK
+├── samples/personas/*.mp3           # those 19 audition MP3s, verbatim
+├── index.html / index.js / index.css / index.php   # audition + OK web UI
+├── make_samples.py                  # renders samples for every persona
+└── tools/
+    ├── build_project.py             # rebuild this bundle from a full checkout
+    └── selftest.sh                  # offline check: detection + approvals
+```
+
+`bash project/tools/selftest.sh` proves, with no network and no TTS engine,
+that `voice.py` finds the project from any directory, that approvals are
+enforced, and that every approved sample is bundled and playable. Run it
+first when audio refuses to come out on a new machine.
+
+The bundled ratings are the author's own listening verdicts, copied together
+with the exact sample bytes they refer to — that is what makes them
+reproducible on any machine. They are a starting roster, not a rule: run
+`voice.py ok ID [--off]` (or the web UI) to make this machine's verdicts your
+own.
+
 Detection order:
 
 1. `--project /path/to/sound` (global option, before the subcommand),
 2. walk up from the current directory until the three files are found,
 3. `$AR_VOICE_PROJECT`,
-4. `~/aiphpappa/sound` (the author's default checkout).
+4. **the project bundled with this skill** (`<skill>/project`),
+5. `~/aiphpappa/sound` (the author's checkout, if it happens to exist).
 
-Read-only auditioning needs only `voices.json`; generation needs
-`say_ar_v2.py`, `numpy`, `ffmpeg`, and the engine (`edge-tts`, `gtts`, or
-`piper-tts`) for the approved persona being used.
+So `voice.py say …` works from any directory on a fresh install; nothing has
+to be cloned, and no environment variable is required. The bundled project is
+read-only in practice (it lives inside the installed package): if
+`voice.py ok …` reports a read-only project, copy it out first
+(`cp -r <skill>/project ~/sound`, then `--project ~/sound` or
+`$AR_VOICE_PROJECT=~/sound`) and record verdicts there. Read-only auditioning
+needs only `voices.json`; generation needs `say_ar_v2.py`, `numpy`, `ffmpeg`,
+and the engine (`edge-tts`, `gtts`, or `piper-tts`) for the approved persona
+being used. `mishkal` is optional (it auto-diacritises raw text); without it
+raw text is spoken as written.
 
 ## Workflow
 
@@ -153,6 +187,9 @@ voice.py cast -i cast.json -o scene.mp3
 
 ### 4. Approve or reject (after listening)
 
+The bundled project already carries 19 approvals so the skill works out of
+the box; add or remove verdicts for this machine with the same commands.
+
 ```bash
 voice.py ok edge-eg-woman           # mark OK  → usable from now on
 voice.py ok edge-eg-woman --off     # unmark
@@ -189,7 +226,8 @@ it is marked OK and the user has actually heard it.
 | exit 2 "is NOT marked OK" | persona not approved | report it; offer `voice.py list`; only then `voice.py ok ID` if the user asked |
 | exit 2 "no APPROVED voice matches …" | that accent/gender has no approval | use a listed approved accent, or ask the user to audition + approve one |
 | exit 2 "unknown persona" | typo / id not in `voices.json` | `voice.py list --all` |
-| "cannot find the sound project" | no `voices.json` + `say_ar_v2.py` + `data/ratings.json` | use `--project`, `$AR_VOICE_PROJECT`, or run from inside the project |
+| "cannot find the sound project" | the bundle is missing/corrupt and no local project was given | reinstall the skill (the `project/` directory must be present), or use `--project` / `$AR_VOICE_PROJECT` |
+| "ModuleNotFoundError: edge_tts / gTTS / piper" | that engine is not installed | `pip install edge-tts` (or `gTTS`, `piper-tts`); the approved roster has Edge, gTTS and Piper voices, so install what the chosen persona needs |
 | "synthesis failed" | network (Edge/gTTS) or model error | retry once; if it persists report it — do **not** switch to an unapproved engine to "get audio" |
 | exit 1 from `verify` | approved sample missing/corrupt | tell the user; re-render with `make_samples.py` then re-audition |
 
@@ -197,6 +235,8 @@ it is marked OK and the user has actually heard it.
 
 - [ ] The voice(s) came from `voice.py list` (approved), and the `--person`
       ids are recorded in your reply or in the cast file.
+- [ ] The project used is printed by `list`/`say`; on a fresh install that is
+      the bundled `project/`, which needs no setup.
 - [ ] Text is the intended Arabic, diacritized if it was written that way.
 - [ ] `ffprobe` duration > 0 and the file is an MP3 at 24 kHz mono.
 - [ ] For multi-line work, `*.timing.json` exists and its `mix_seconds`

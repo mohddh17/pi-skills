@@ -139,6 +139,53 @@ async function main() {
       }
     }
 
+    // a skill may bundle a self-contained data project (pi-arabic-voice):
+    // if project/ exists, the three files voice.py needs must all be there
+    const projectDir = join(root, dir, "project");
+    try {
+      await stat(projectDir);
+      const required = ["voices.json", "say_ar_v2.py", "data/ratings.json"];
+      for (const rel of required) {
+        try {
+          await stat(join(projectDir, rel));
+        } catch {
+          err(dir, `bundled project/ is incomplete: missing ${rel}`);
+        }
+      }
+      let samples = [];
+      try {
+        samples = await readdir(join(projectDir, "samples", "personas"));
+      } catch {
+        err(dir, "bundled project/ has no samples/personas/ directory");
+      }
+      let approved = 0;
+      try {
+        const ratings = JSON.parse(
+          await readFile(join(projectDir, "data", "ratings.json"), "utf8"),
+        );
+        approved = Object.entries(ratings).filter(
+          ([, rec]) => rec && rec.ok === true,
+        ).length;
+        if (approved === 0) {
+          warn(dir, "bundled project/ has no approved personas: the skill will refuse every request");
+        }
+        const mp3s = new Set(samples);
+        for (const rel of Object.keys(ratings)) {
+          const base = rel.split("/").pop();
+          if (!mp3s.has(base)) {
+            warn(dir, `bundled project/ approves ${rel} but that sample file is not bundled`);
+          }
+        }
+      } catch {
+        err(dir, "bundled project/data/ratings.json is missing or not valid JSON");
+      }
+      if (approved > 0) {
+        console.log(`ok  ${dir.padEnd(34)} bundled project: ${approved} approved persona(s), ${samples.length} sample(s)`);
+      }
+    } catch {
+      // no bundled project: fine, the skill uses a local checkout instead
+    }
+
     rows.push({
       name: name ?? dir,
       descriptionLength: description ? description.length : 0,
