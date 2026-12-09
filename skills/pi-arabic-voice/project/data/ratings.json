@@ -3,14 +3,6 @@
         "ok": true,
         "at": "2026-12-03T18:17:41Z"
     },
-    "samples/personas/gtts-man.mp3": {
-        "ok": true,
-        "at": "2026-12-03T18:17:57Z"
-    },
-    "samples/personas/gtts-girl.mp3": {
-        "ok": true,
-        "at": "2026-12-03T18:18:03Z"
-    },
     "samples/personas/gtts-boy.mp3": {
         "ok": true,
         "at": "2026-12-03T18:18:12Z"
@@ -35,14 +27,6 @@
         "ok": true,
         "at": "2026-12-03T18:18:28Z"
     },
-    "samples/personas/edge-eg-man.mp3": {
-        "ok": true,
-        "at": "2026-12-03T18:19:33Z"
-    },
-    "samples/personas/edge-ye-man.mp3": {
-        "ok": true,
-        "at": "2026-12-03T18:21:10Z"
-    },
     "samples/personas/edge-tn-woman.mp3": {
         "ok": true,
         "at": "2026-12-03T18:21:20Z"
@@ -50,26 +34,6 @@
     "samples/personas/edge-tn-man.mp3": {
         "ok": true,
         "at": "2026-12-03T18:21:26Z"
-    },
-    "samples/personas/edge-sy-woman.mp3": {
-        "ok": true,
-        "at": "2026-12-03T18:21:37Z"
-    },
-    "samples/personas/edge-sy-man.mp3": {
-        "ok": true,
-        "at": "2026-12-03T18:21:44Z"
-    },
-    "samples/personas/edge-om-woman.mp3": {
-        "ok": true,
-        "at": "2026-12-03T18:22:11Z"
-    },
-    "samples/personas/edge-om-man.mp3": {
-        "ok": true,
-        "at": "2026-12-03T18:22:19Z"
-    },
-    "samples/personas/edge-iq-man.mp3": {
-        "ok": true,
-        "at": "2026-12-03T18:24:03Z"
     },
     "samples/personas/edge-bh-man.mp3": {
         "ok": true,

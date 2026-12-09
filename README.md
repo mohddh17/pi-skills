@@ -13,8 +13,9 @@ Included skills:
 - `pi-arabic-voice` — Arabic TTS that speaks **only** with voice personas already
   auditioned and marked OK (`data/ratings.json`), refusing everything else; single
   lines, or a multi-speaker cast with a timing manifest. It bundles a self-contained
-  audition project (`project/`: 162 personas, 19 approved with their exact sample
-  MP3s), so a fresh install speaks immediately on any machine with no setup.
+  audition project (`project/`: 162 personas, the 10 currently approved ones each
+  with its exact sample MP3), so a fresh install speaks immediately on any machine
+  with no setup. `voice.py roster --markdown` prints the approved set for docs.
 
 ## Install on any machine
 

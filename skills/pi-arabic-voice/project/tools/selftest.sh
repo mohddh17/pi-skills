@@ -27,6 +27,8 @@ echo "2. approvals are read and enforced"
 n="$(env -u AR_VOICE_PROJECT python3 "$voice" list 2>/dev/null \
      | sed -n 's/^catalogue: .* \([0-9]\+\) marked OK.*/\1/p')"
 if [ "${n:-0}" -gt 0 ]; then ok "$n approved persona(s)"; else no "no approved personas"; fi
+# piper-man is deliberately a persona with NO approval (the bundled set has
+# no Piper voice), so this proves the refusal path, not an engine failure
 env -u AR_VOICE_PROJECT python3 "$voice" say -t "x" -o "$work/x.mp3" \
   --person piper-man >/dev/null 2>&1
 code=$?
@@ -70,7 +72,7 @@ import importlib.util, sys
 spec = importlib.util.spec_from_file_location("voice", sys.argv[1])
 v = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(v)
-persona = {"id": "edge-sy-woman", "engine": "edge"}
+persona = {"id": "edge-tn-woman", "engine": "edge"}
 for log, needle in (
     ("ModuleNotFoundError: No module named 'edge_tts'", "edge-tts"),
     ("ModuleNotFoundError: No module named 'gtts'", "gTTS"),
@@ -84,15 +86,37 @@ assert "something odd happened" in msg, msg
 print("    e.g. " + v.engine_error(persona, "No module named 'edge_tts'").splitlines()[0])
 PY
 
-echo "6. a real render works (skipped when no engine is installed)"
+echo "6. the roster table in SKILL.md matches the approvals"
+python3 - "$skill" "$voice" <<'PY' && ok "SKILL.md roster <-> ratings.json" || fail=1
+import os, re, subprocess, sys
+skill, voice = sys.argv[1], sys.argv[2]
+text = open(os.path.join(skill, "SKILL.md"), encoding="utf-8").read()
+block = re.search(r"<!-- roster:start -->\n(.*?)\n<!-- roster:end -->", text, re.S)
+if not block:
+    print("    SKILL.md has no <!-- roster:start --> / <!-- roster:end --> block")
+    sys.exit(1)
+doc = [l for l in block.group(1).splitlines() if l.startswith("|")]
+env = {k: v for k, v in os.environ.items() if k != "AR_VOICE_PROJECT"}
+gen = subprocess.run([sys.executable, voice, "roster", "--markdown"],
+                     capture_output=True, text=True, env=env)
+live = [l for l in gen.stdout.splitlines() if l.startswith("|")]
+if doc != live:
+    print("    documented roster differs from project/data/ratings.json:")
+    for line in sorted(set(doc) ^ set(live)):
+        print(f"      {line}")
+    print("    refresh: python3 scripts/voice.py roster --markdown")
+    sys.exit(1)
+PY
+
+echo "7. a real render works (skipped when no engine is installed)"
 if python3 -c "import edge_tts" 2>/dev/null; then
   if env -u AR_VOICE_PROJECT python3 "$voice" say -t "السَّلَامُ عَلَيْكُمْ" \
-       -o "$work/ok.mp3" --person edge-sy-man >/dev/null 2>&1 \
+       -o "$work/ok.mp3" --person edge-tn-man >/dev/null 2>&1 \
      && ffprobe -v error -show_entries stream=codec_name,sample_rate,channels \
           -of default=nw=1 "$work/ok.mp3" 2>/dev/null | grep -qx 'codec_name=mp3' \
      && ffprobe -v error -show_entries format=duration -of csv=p=0 "$work/ok.mp3" \
         | awk '{exit !($1 > 0)}'; then
-    ok "edge-sy-man -> MP3, 24 kHz mono, duration > 0"
+    ok "edge-tn-man -> MP3, 24 kHz mono, duration > 0"
   else
     no "approved persona did not render a playable MP3"
   fi

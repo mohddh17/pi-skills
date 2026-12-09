@@ -29,7 +29,7 @@ generation            scripts/voice.py  ──►  say_ar_v2.py  ──►  MP3
    `say_ar_v2.py` or `make_samples.py` yourself — the correct response to a
    refusal is to report which voices *are* approved and let the user choose.
 3. `--allow-unapproved` exists only for an explicit, in-conversation user
-   instruction ("use edge-eg-woman even though it is not approved"). Never
+   instruction ("use edge-sy-man even though it is not approved"). Never
    use it on your own initiative, never to "make it work".
 4. Do not edit `data/ratings.json` by hand and do not delete or overwrite
    `samples/personas/*.mp3`: a persona is approved because its *sample*
@@ -57,8 +57,8 @@ Any directory containing all three of these works:
 skills/pi-arabic-voice/project/      # ← bundled, self-contained
 ├── voices.json                      # 162 personas (144 Edge, 9 gTTS, 9 Piper)
 ├── say_ar_v2.py                     # synthesis pipeline
-├── data/ratings.json                # the author's verdicts: 19 marked OK
-├── samples/personas/*.mp3           # those 19 audition MP3s, verbatim
+├── data/ratings.json                # the author's verdicts: 10 marked OK
+├── samples/personas/*.mp3           # exactly those 10 audition MP3s, verbatim
 ├── index.html / index.js / index.css / index.php   # audition + OK web UI
 ├── make_samples.py                  # renders samples for every persona
 └── tools/
@@ -102,40 +102,64 @@ raw text is spoken as written.
 
 ```bash
 voice.py list                     # approved voices only
-voice.py list --accent sy         # approved voices for one accent
+voice.py roster                   # the same set, with approval timestamps
+voice.py roster --markdown        # the table below, regenerated from ratings
+voice.py list --accent tn         # approved voices for one accent
 voice.py list --all --engine gtts # whole catalogue, for auditing
-voice.py persona edge-sy-man      # record + exact reproducing CLI
+voice.py persona edge-tn-woman    # record + exact reproducing CLI
 voice.py verify                   # approved samples still decode
 voice.py list --json              # machine-readable
 ```
 
-Typical approved roster (re-run `list`; verdicts change):
+**Current approved roster — 10 voices** (listening session of 2026-12-03).
+Only these samples exist in `project/samples/personas/`:
 
-| persona | engine | voice | what it is |
-|---|---|---|---|
-| `edge-sy-man` / `edge-sy-woman` | Edge | Laith / Amany | native Syrian MSA |
-| `edge-eg-man` | Edge | Shakir | native Egyptian MSA |
-| `edge-iq-man` | Edge | Bassel | native Iraqi MSA |
-| `edge-om-man` / `edge-om-woman` | Edge | Abdullah / Aysha | native Omani MSA |
-| `edge-bh-man` | Edge | Ali | native Bahraini MSA |
-| `edge-tn-man` / `edge-tn-woman` | Edge | Hedi / Reem | native Tunisian MSA |
-| `edge-ye-man` | Edge | Saleh | native Yemeni MSA |
-| `gtts-woman` | gTTS | Google Arabic | native (single) Google voice |
-| `gtts-man`, `girl`, `boy`, `child*`, `elder-*` | gTTS | same Google voice | **synthetic** pitch/formant shifts |
+<!-- roster:start -->
+| persona | engine | voice | preset | approved |
+|---|---|---|---|---|
+| `edge-bh-man` | edge | ar-BH-AliNeural | man | 2026-12-03 |
+| `edge-tn-man` | edge | ar-TN-HediNeural | man | 2026-12-03 |
+| `edge-tn-woman` | edge | ar-TN-ReemNeural | woman | 2026-12-03 |
+| `gtts-boy` | gtts | ar (synthetic) | boy | 2026-12-03 |
+| `gtts-child` | gtts | ar (synthetic) | child | 2026-12-03 |
+| `gtts-child-boy` | gtts | ar (synthetic) | child-boy | 2026-12-03 |
+| `gtts-child-girl` | gtts | ar (synthetic) | child-girl | 2026-12-03 |
+| `gtts-elder-man` | gtts | ar (synthetic) | elder-man | 2026-12-03 |
+| `gtts-elder-woman` | gtts | ar (synthetic) | elder-woman | 2026-12-03 |
+| `gtts-woman` | gtts | ar | woman | 2026-12-03 |
+<!-- roster:end -->
 
-Edge and gTTS need the network; Piper is the only offline engine, and it is
-one male voice. Whatever is not marked OK is unavailable — if that leaves no
-child voice or no offline voice, report the gap instead of filling it.
+Regenerate that block after any verdict change (`voice.py ok ID [--off]`) with
+`voice.py roster --markdown`; `project/tools/selftest.sh` fails when it and
+`project/data/ratings.json` disagree. Use the roster, never memory of it.
+
+What this roster means in practice:
+
+* **Adult narrator, male:** `edge-tn-man` (Hedi) or `edge-bh-man` (Ali) —
+  native neural voices, the best quality in the set.
+* **Adult narrator, female:** `edge-tn-woman` (Reem), or `gtts-woman`
+  (Google's single voice, native on gTTS but weaker prosody).
+* **Children:** `gtts-child`, `gtts-child-girl`, `gtts-child-boy` — the only
+  approved child voices, and all three are **synthetic** pitch/formant
+  shifts of the Google voice. No Arabic catalogue ships a real child voice;
+  say so rather than implying a child recorded it.
+* **Elders:** `gtts-elder-man` / `gtts-elder-woman` — synthetic, slower.
+* **Accents:** Tunisian (`tn`) and Bahraini (`bh`) only. A request for
+  Egyptian, Syrian, Saudi, … is refused with this list — do not approximate
+  it with a different accent.
+* **Offline:** nothing. Piper (`ar_JO-kareem`) is not approved, and Edge +
+  gTTS need the network, so with no connection there is no approved voice.
+  Report that; never fall back to an unapproved engine.
 
 ### 2. Generate
 
 ```bash
 # exact approved persona
-voice.py say -t "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ" -o hello.mp3 --person edge-sy-man
+voice.py say -t "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ" -o hello.mp3 --person edge-tn-man
 
 # let the skill pick the approved match (refuses if that accent/gender is not approved)
-voice.py say -i story.txt -o story.mp3 --accent sy --gender woman
-voice.py say --stdin -o line.mp3 --accent eg --gender man < line.txt
+voice.py say -i story.txt -o story.mp3 --accent tn --gender woman
+voice.py say --stdin -o line.mp3 --accent bh --gender man < line.txt
 
 # machine-readable result (persona, bytes, seconds), useful in pipelines
 voice.py say -t "…" -o out.mp3 --person gtts-woman --json
@@ -166,7 +190,7 @@ voice.py cast -i cast.json -o scene.mp3
 
 ```json
 {
-  "cast": { "reader": "edge-sy-woman", "laith": "edge-sy-man" },
+  "cast": { "reader": "edge-tn-woman", "laith": "edge-tn-man", "child": "gtts-child" },
   "gap_ms": 450,
   "lines": [
     {"speaker": "reader", "text": "فِي قَدِيمِ الزَّمَانِ…"},
@@ -187,12 +211,14 @@ voice.py cast -i cast.json -o scene.mp3
 
 ### 4. Approve or reject (after listening)
 
-The bundled project already carries 19 approvals so the skill works out of
-the box; add or remove verdicts for this machine with the same commands.
+The bundled project already carries the 10 approvals above so the skill
+works out of the box; add or remove verdicts for this machine with the same
+commands, then regenerate the roster block.
 
 ```bash
-voice.py ok edge-eg-woman           # mark OK  → usable from now on
-voice.py ok edge-eg-woman --off     # unmark
+voice.py ok edge-tn-man             # mark OK  → usable from now on
+voice.py ok gtts-child --off        # unmark (it stops being usable)
+voice.py roster --markdown          # refresh the table in this file
 voice.py verify                     # confirm approved samples are intact
 ```
 
@@ -209,7 +235,7 @@ it is marked OK and the user has actually heard it.
 
 ## Choosing among approved voices
 
-* Pick by **accent then gender**: `--accent sy --gender man`; if refused,
+* Pick by **accent then gender**: `--accent tn --gender man`; if refused,
   the error lists every approved voice — relay that, don't guess.
 * Prefer `native: true` personas for adult male/female roles; the
   `gtts-*` synthetic presets are pitch-shifted and sound processed.

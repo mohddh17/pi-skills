@@ -1,5 +1,30 @@
 # Changelog
 
+## v1.4.2 — 2026-12-09
+
+- **The bundled project now ships the current verdicts only.** Nine personas
+  had been un-approved since the v1.4.1 snapshot (`edge-eg-man`,
+  `edge-iq-man`, `edge-om-man`, `edge-om-woman`, `edge-sy-man`,
+  `edge-sy-woman`, `edge-ye-man`, `gtts-man`, `gtts-girl`) while their MP3s
+  were still bundled; `project/data/ratings.json` and
+  `project/samples/personas/` are now rebuilt from the live project and
+  contain exactly the same 10 approved personas, byte-for-byte.
+- `project/tools/build_project.py` prunes samples that are no longer
+  approved (so a rebuild can never leave a stale verdict or orphan MP3), and
+  treats the audition UI as skill-owned: `index.*` is no longer reverted to a
+  full checkout's older page unless `--refresh-ui` is passed.
+- New `voice.py roster [--markdown|--json]`: the CURRENT approved set with
+  approval timestamps, ready to paste into documentation.
+- `SKILL.md` documents the 10 approved personas inside
+  `<!-- roster:start -->` / `<!-- roster:end -->` markers, explains what that
+  roster can and cannot do (no offline voice; the child/elder voices are
+  synthetic gTTS presets; only Tunisian and Bahraini accents), and every
+  example uses an approved persona. `selftest.sh` now fails when the block
+  and `project/data/ratings.json` disagree.
+- `references/cast-example.json` and `selftest.sh` use approved personas
+  only (`edge-tn-woman`, `edge-tn-man`, `edge-bh-man`, `gtts-child`, …).
+- `package-lock.json` version now tracks `package.json`.
+
 ## v1.4.1 — 2026-12-09
 
 - **`pi-arabic-voice` now works on a fresh machine.** It was unusable anywhere

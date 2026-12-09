@@ -24,6 +24,7 @@ Subcommands
   cast    a multi-speaker script (JSON) -> one MP3 + parts + manifest
   ok      mark / unmark a persona OK (writes the web UI's ratings.json)
   verify  every approved persona's sample must exist and be playable
+  roster  the CURRENT approved set (text / --markdown / --json)
 
 Exit codes: 0 ok, 1 verification failure, 2 refused (not approved/unknown).
 
@@ -31,10 +32,11 @@ Examples
   voice.py list --accent sy
   voice.py list --all --engine gtts
   voice.py say -t "السَّلَامُ عَلَيْكُمْ" -o hi.mp3 --accent sy --gender man
-  voice.py say -i story.txt -o story.mp3 --person edge-sy-woman
+  voice.py say -i story.txt -o story.mp3 --person edge-tn-woman
   voice.py cast -i cast.json -o scene.mp3
-  voice.py ok edge-eg-woman          # approve after listening
-  voice.py ok edge-eg-woman --off    # undo
+  voice.py roster --markdown         # the current approved set, for docs
+  voice.py ok edge-tn-man            # approve after listening
+  voice.py ok gtts-child --off       # undo a verdict
   voice.py verify
 """
 from __future__ import annotations
@@ -507,6 +509,37 @@ def cmd_ok(args, project, data, ratings):
     return 0
 
 
+def cmd_roster(args, project, data, ratings):
+    """The CURRENT approved set, ready to paste into documentation."""
+    people = approved(data, ratings)
+    people.sort(key=lambda p: (p["engine"], p["preset"], p["id"]))
+    recs = {p["id"]: ratings[p["sample"]] for p in people}
+
+    if args.json:
+        print(json.dumps([dict(p, approved_at=recs[p["id"]].get("at"))
+                          for p in people], ensure_ascii=False, indent=2))
+        return 0
+
+    if args.markdown:
+        print("| persona | engine | voice | preset | approved |")
+        print("|---|---|---|---|---|")
+        for p in people:
+            voice = p.get("voice_id") or p["engine"]
+            kind = " (synthetic)" if p.get("synthetic") else ""
+            print(f"| `{p['id']}` | {p['engine']} | {voice}{kind} "
+                  f"| {p['preset']} | {recs[p['id']].get('at', '')[:10]} |")
+        print(f"\n<!-- {len(people)} approved personas, "
+              f"generated from data/ratings.json -->")
+        return 0
+
+    for p in people:
+        print(f"  {p['id']:<18} {p['engine']:<5} {p['preset']:<12} "
+              f"{p.get('voice_id') or '-':<24} {recs[p['id']].get('at', '')}  "
+              f"{p['display_name']}")
+    print(f"\n{len(people)} approved persona(s)")
+    return 0
+
+
 def cmd_verify(args, project, data, ratings):
     people = approved(data, ratings)
     if not people:
@@ -552,7 +585,7 @@ def main(argv=None):
     src.add_argument("-t", "--text")
     src.add_argument("-i", "--input")
     sa.add_argument("-o", "--output", required=True)
-    sa.add_argument("--person", help="exact persona id (e.g. edge-sy-man)")
+    sa.add_argument("--person", help="exact persona id (e.g. edge-tn-man)")
     sa.add_argument("--accent", help="pick the approved voice of this accent")
     sa.add_argument("--gender", help="preset: man|woman|girl|boy|child|...")
     sa.add_argument("--engine", choices=["edge", "gtts", "piper"])
@@ -581,6 +614,12 @@ def main(argv=None):
     okp.add_argument("id")
     okp.add_argument("--off", action="store_true")
 
+    ro = sub.add_parser("roster",
+                        help="CURRENT approved set as text / --markdown / --json")
+    ro.add_argument("--markdown", action="store_true",
+                    help="markdown table ready to paste into docs")
+    ro.add_argument("--json", action="store_true")
+
     sub.add_parser("verify", help="check approved samples are playable")
 
     args = ap.parse_args(argv)
@@ -589,7 +628,8 @@ def main(argv=None):
     ratings = load_ratings(project)
 
     handlers = {"list": cmd_list, "persona": cmd_persona, "say": cmd_say,
-                "cast": cmd_cast, "ok": cmd_ok, "verify": cmd_verify}
+                "cast": cmd_cast, "ok": cmd_ok, "verify": cmd_verify,
+                "roster": cmd_roster}
     try:
         return handlers[args.cmd](args, project, data, ratings)
     except Refused as e:
