@@ -3,12 +3,15 @@
 Reusable [Pi](https://pi.dev) agent skills, packaged so any machine can install them
 from git or npm with one command.
 
-Status: **package scaffold + 3 skills.** Add your own under `skills/<name>/SKILL.md`
+Status: **package scaffold + 4 skills.** Add your own under `skills/<name>/SKILL.md`
 and drop the ones you do not want to publish.
 
 Included skills:
 
 - `chunked-writes` — write large files in verified chunks.
+- `web-app` — build web apps in any backend language: one directory per page
+  (`.html` / `.css` / `.js` / server handler), strict language separation,
+  ES5 event-driven JS, POST-only `action` requests, plain procedural handlers.
 - `arabic-story-to-scenario` — convert an Arabic story into a structured JSON scenario.
 - `pi-arabic-voice` — Arabic TTS that speaks **only** with voice personas already
   auditioned and marked OK (`data/ratings.json`), refusing everything else; single
@@ -93,7 +96,9 @@ pi-skills/
 │   │   └── project/          # bundled audition project: voices.json,
 │   │                         # say_ar_v2.py, data/ratings.json,
 │   │                         # samples/personas/*.mp3, web UI, tools/
-│   └── chunked-writes/
+│   ├── chunked-writes/
+│   │   └── SKILL.md
+│   └── web-app/
 │       └── SKILL.md
 ├── scripts/
 │   ├── validate-skills.mjs

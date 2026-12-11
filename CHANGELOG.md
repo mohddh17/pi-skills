@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.5.0 — 2025-12-11
+
+- **New skill: `web-app`.** Build and structure web applications in any
+  backend language (PHP, Python, Node.js, Ruby, Go, Java, C#, Perl, Tcl,
+  Lua/OpenResty) with a fixed contract:
+  - one directory per page — `index.*` in the project root, every other page
+    in its own root-level directory holding `<page>.html`, `<page>.css`,
+    `<page>.js` and `<page>.<server-ext>` (no shared `pages/` wrapper);
+  - zero language mixing — no inline `<style>`, `style=""`, `<script>`, `on*`
+    attributes or template tags in `.html`, and no HTML/CSS/JS strings emitted
+    by server handlers;
+  - classic ES5 JavaScript only (`var`, `function`, string `+`,
+    `XMLHttpRequest`), every function bound to a DOM event;
+  - POST-only requests with an `action` field, form-encoded bodies, and
+    `switch`/`if-else` routing to plain procedural handler functions returning
+    JSON — no classes, type hints, frameworks, ORMs or JSON bodies.
+  Includes the directory-layout rule, a six-step workflow, per-language
+  handler skeletons (PHP, Python, Node.js, Lua/OpenResty) and gotchas for
+  relative paths, thin runtime entries and porting between backends.
+- README lists the new skill and its layout entry.
+
 ## v1.4.2 — 2026-12-09
 
 - **The bundled project now ships the current verdicts only.** Nine personas
