@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.6.0 — 2026-02-14
+
+- **`arabic-story-to-scenario` now guarantees total coverage.** The skill previously
+  said "keep the story faithful" and left omission to judgement; in practice that let a
+  scenario read well while quietly dropping a motive, a second character, a number or
+  the ending. Omission is now a mechanical, checkable defect:
+  - new core rule 6 (total coverage) — every event, line, name, number, colour, object,
+    place, time marker, cause, consequence and the ending must land in the output, in the
+    original order; length is explicitly not a constraint (12 scenes / 60 lines is fine);
+  - new `references/coverage_protocol.md` — beat taxonomy (actor, action, speech, motive,
+    prop, number, colour, place, time, cause, consequence, promise/threat, meaningful
+    repetition, ending), merge rules, beat→scene mapping (`B7 → scene3, narration 2`),
+    the audit procedure and the anti-patterns ("tried three times" → "tried", summarizing
+    a character's speech, dropping a one-off character);
+  - the workflow grew from 7 to 10 steps with two mandatory gates: beat extraction before
+    any JSON, and a coverage audit after it (an orphan beat is a defect to fix, never a
+    beat to delete);
+  - self-check split into **Structure** and **Coverage** lists, plus a listener test:
+    title + narrations + moral alone must let someone retell the whole story;
+  - new `scripts/check_coverage.py` — read-only, never edits text: folds Arabic
+    orthography (tashkeel, alef/ya/ta-marbuta, prefix/suffix variants), drops function
+    words, and flags every story sentence with no lexical trace in the scenario.
+    Options `--min`, `--all`, `--beats beats.txt`; exit 1 on any gap;
+  - `references/schema_and_example.md` gained the beat-list/mapping example (B1…B9).
+- README entry for the skill rewritten to describe the coverage guarantee and the two
+  bundled checkers.
+
 ## v1.5.0 — 2025-12-11
 
 - **New skill: `web-app`.** Build and structure web applications in any

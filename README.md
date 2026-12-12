@@ -12,7 +12,12 @@ Included skills:
 - `web-app` — build web apps in any backend language: one directory per page
   (`.html` / `.css` / `.js` / server handler), strict language separation,
   ES5 event-driven JS, POST-only `action` requests, plain procedural handlers.
-- `arabic-story-to-scenario` — convert an Arabic story into a structured JSON scenario.
+- `arabic-story-to-scenario` — convert an Arabic story into a structured JSON scenario
+  (characters, title scene, numbered scenes, moral scene, a storyteller "reader" in every
+  scene) with **guaranteed total coverage**: a numbered beat list maps every sentence, clause,
+  line of dialogue, detail, number, cause and the ending to a narration, so no part of the
+  story is dropped. Ships `scripts/check_coverage.py` (flags story sentences that left no trace)
+  and `scripts/validate_scenario.py` (structure only); both never edit text.
 - `pi-arabic-voice` — Arabic TTS that speaks **only** with voice personas already
   auditioned and marked OK (`data/ratings.json`), refusing everything else; single
   lines, or a multi-speaker cast with a timing manifest. It bundles a self-contained

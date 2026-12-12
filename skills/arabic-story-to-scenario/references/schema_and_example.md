@@ -13,6 +13,24 @@
 }
 ```
 
+## Coverage is part of the schema, not a nice-to-have
+
+Before writing the JSON, produce the numbered beat list and the beat→scene mapping described in
+`coverage_protocol.md`. After writing it, verify every beat points at a real narration string.
+A structurally perfect JSON that dropped the middle of the story is a failed conversion.
+
+```
+B1  lion sleeps under a huge tree            → scene1, narration 1
+B2  a small mouse runs over his back        → scene1, narration 1
+B3  the lion wakes angry                    → scene1, narration 1
+B4  the lion threatens to eat him           → scene1, narration 2 (char1)
+B5  the mouse begs and promises help        → scene1, narration 3 (char2)
+B6  the lion laughs and lets him go         → scene1, narration 4 (reader)
+B7  three days later, caught in a net       → scene2, narration 1
+B8  the mouse gnaws the ropes and frees him → scene2, narration 2
+B9  the lesson                               → moraltext + moral narration
+```
+
 ## Example (input: «الأسد والفأر»)
 
 Input story (summary): A lion catches a tiny mouse, spares it. Later the lion is trapped in a hunter's net; the mouse gnaws the ropes and frees him.
